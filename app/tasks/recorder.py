@@ -146,7 +146,7 @@ def _build_ffmpeg_cmd(input_ts, output_mp4, mode="cpu"):
             *base_in,
             "-hwaccel", "vaapi",
             "-hwaccel_device", vaapi_dev,
-            "-hwaccel_output_foValeat", "vaapi",
+            "-hwaccel_output_format", "vaapi",
             "-i", input_ts,
             "-vf", "scale_vaapi=format=nv12",
             "-c:v", "h264_vaapi", "-qp", "23",
