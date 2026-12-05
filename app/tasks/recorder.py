@@ -146,7 +146,7 @@ def _build_ffmpeg_cmd(input_ts, output_mp4, mode="cpu"):
             *base_in,
             "-hwaccel", "vaapi",
             "-hwaccel_device", vaapi_dev,
-            "-hwaccel_output_format", "vaapi",
+            "-hwaccel_output_foValeat", "vaapi",
             "-i", input_ts,
             "-vf", "scale_vaapi=format=nv12",
             "-c:v", "h264_vaapi", "-qp", "23",
@@ -322,6 +322,17 @@ def procesar_partes_inactivas(app, rec):
     for ts_file in all_ts:
         if ts_file not in active_ts_files:
             input_path = os.path.join(save_path, ts_file)
+            if not os.path.exists(input_path):
+                continue
+
+            if os.path.getsize(input_path) == 0:
+                try:
+                    os.remove(input_path)
+                    app.logger.info(f"[CONVERTER] Removed empty 0-byte part: {input_path}")
+                except OSError:
+                    pass
+                continue
+
             output_path = input_path.replace('.ts', '.mp4')
 
             if not os.path.exists(output_path):
@@ -329,7 +340,6 @@ def procesar_partes_inactivas(app, rec):
                     if input_path not in active_conversions:
                         active_conversions.add(input_path)
                         executor.submit(convert_part_task, app, input_path, output_path, rec.id)
-
 
 def disparar_conversion(app, rec, *args, **kwargs):
     """Alias de compatibilidad para llamadas antiguas."""
@@ -426,6 +436,7 @@ def process_recordings(app, single_program_id=None):
                 _kill_ffmpeg_for_program(prog.id)
                 _cleanup_stream_watcher(prog.id)
                 procesar_partes_inactivas(app, rec)
+                _actualizar_estado_global(app, rec.id)
                 continue
 
             is_alive = any(
